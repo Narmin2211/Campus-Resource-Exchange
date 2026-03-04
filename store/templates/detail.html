@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ item.name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <div class="card shadow">
+        <div class="row g-0">
+            <div class="col-md-6">
+                {% if item.image %}
+                <img src="{{ item.image.url }}" class="img-fluid rounded-start w-100" style="height: 500px; object-fit: cover;">
+                {% else %}
+                <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 500px;">
+                    No Image Available
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="col-md-6">
+                <div class="card-body p-5">
+                    <h1 class="fw-bold">{{ item.name }}</h1>
+                    <h3 class="text-success fw-bold mt-2">₹{{ item.price }}</h3>
+                    
+                    <div class="d-flex align-items-center mb-3">
+                        <span class="badge bg-warning text-dark me-2">
+                            <i class="fas fa-star"></i> {{ item.get_avg_rating|floatformat:1 }} / 5
+                        </span>
+                        <span class="text-muted small">
+                            <i class="fas fa-eye"></i> {{ item.views }} Views
+                        </span>
+                        
+                        {% if item.is_rented %}
+                        <span class="badge bg-warning text-dark ms-2 fs-6">
+                            <i class="fas fa-calendar-times"></i> ON RENT
+                        </span>
+                        {% elif not item.is_available %}
+                        <span class="badge bg-danger ms-2 fs-6">
+                            <i class="fas fa-times-circle"></i> SOLD OUT
+                        </span>
+                        {% else %}
+                        <span class="badge bg-success ms-2 fs-6">
+                            <i class="fas fa-check-circle"></i> AVAILABLE
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <p class="mt-3">{{ item.description }}</p>
+                    <hr>
+                    <p class="text-muted">Sold by: <strong>{{ item.seller.username }}</strong></p>
+                    
+                    {% if item.is_available %}
+                        <!-- Item is Available -->
+                        <div class="alert alert-success" role="alert">
+                            <i class="fas fa-check-circle"></i> 
+                            <strong>This item is available for purchase or rental!</strong>
+                        </div>
+                        
+                        <a href="{% url 'buy_item' item.id %}" class="btn btn-success w-100 mb-2">
+                            <i class="fas fa-shopping-cart"></i> Buy Now
+                        </a>
+
+                        <a href="{% url 'rent_item' item.id %}" class="btn btn-primary w-100 mb-2">
+                            <i class="fas fa-calendar-alt"></i> Rent Item
+                        </a>
+                        
+                    {% elif item.is_rented %}
+                        <!-- Item is Currently Rented -->
+                        <div class="alert alert-warning" role="alert">
+                            <i class="fas fa-calendar-times"></i> 
+                            <strong>This item is currently on rent.</strong>
+                            <br><br>
+                            <i class="fas fa-clock"></i> Will be available again on: 
+                            <strong>{{ item.rented_until|date:"F d, Y" }}</strong>
+                            <br><br>
+                            <small class="text-muted">You can check back after this date to rent or buy the item.</small>
+                        </div>
+                        
+                        <button class="btn btn-warning w-100 mb-2" disabled>
+                            <i class="fas fa-calendar-times"></i> Currently Rented Until {{ item.rented_until|date:"M d" }}
+                        </button>
+                        
+                    {% else %}
+                        <!-- Item is Sold Out -->
+                        <div class="alert alert-danger" role="alert">
+                            <i class="fas fa-exclamation-triangle"></i> 
+                            <strong>This item is no longer available.</strong>
+                            <br>It has been sold permanently.
+                        </div>
+                        
+                        <button class="btn btn-secondary w-100 mb-2" disabled>
+                            <i class="fas fa-ban"></i> Sold Out
+                        </button>
+                    {% endif %}
+
+                    <a href="/" class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-arrow-left"></i> Back to Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mt-4 mb-5">
+        <div class="card-header bg-white fw-bold">User Reviews ({{ item.reviews.count }})</div>
+        <div class="card-body">
+            
+            {% if user.is_authenticated %}
+            <form method="post" class="mb-4">
+                {% csrf_token %}
+                <div class="row">
+                    <div class="col-md-2">
+                        <label class="fw-bold">Rating (1-5)</label>
+                        {{ form.rating }}
+                    </div>
+                    <div class="col-md-8">
+                        <label class="fw-bold">Comment</label>
+                        {{ form.comment }}
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-success w-100">Post</button>
+                    </div>
+                </div>
+            </form>
+            {% else %}
+            <div class="alert alert-info">
+                Please <a href="/login/">Login</a> to leave a review.
+            </div>
+            {% endif %}
+
+            {% for review in item.reviews.all %}
+            <div class="border-bottom pb-3 mb-3">
+                <div class="d-flex justify-content-between">
+                    <strong>{{ review.user.username }}</strong>
+                    <span class="text-muted small">{{ review.created_at|date:"M d, Y" }}</span>
+                </div>
+                <span class="text-warning">
+                    {% if review.rating == 1 %}⭐{% endif %}
+                    {% if review.rating == 2 %}⭐⭐{% endif %}
+                    {% if review.rating == 3 %}⭐⭐⭐{% endif %}
+                    {% if review.rating == 4 %}⭐⭐⭐⭐{% endif %}
+                    {% if review.rating == 5 %}⭐⭐⭐⭐⭐{% endif %}
+                </span>
+                <p class="mb-0 mt-1">{{ review.comment }}</p>
+            </div>
+            {% empty %}
+            <p class="text-muted text-center py-3">No reviews yet. Be the first to review this item!</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
